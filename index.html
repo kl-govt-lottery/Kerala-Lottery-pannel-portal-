@@ -80,7 +80,8 @@
   </div>
 
   <script>
-    const API = "https://sheetdb.io/api/v1/o590dfjqr8a98";
+    const SCRIPT_URL = "YAHAN_APNA_GOOGLE_APPS_SCRIPT_WEB_APP_URL_DALEIN";
+
     const msg = document.getElementById("msg");
     const list = document.getElementById("list");
     const form = document.getElementById("myform");
@@ -89,7 +90,6 @@
     const mainContent = document.getElementById("mainContent");
     const loginMsg = document.getElementById("loginMsg");
 
-    // Login Check Logic
     function checkAuth() {
       if (sessionStorage.getItem("adminLoggedIn") === "true") {
         loginBox.style.display = "none";
@@ -104,7 +104,6 @@
     function handleLogin() {
       const user = document.getElementById("adminUser").value.trim();
       const pass = document.getElementById("adminPass").value.trim();
-
       if (user === "sonam" && pass === "sonam@05") {
         sessionStorage.setItem("adminLoggedIn", "true");
         loginMsg.innerText = "";
@@ -116,7 +115,6 @@
       }
     }
 
-    // Password field me Enter key support
     document.getElementById("adminPass").addEventListener("keyup", function(e) {
       if (e.key === "Enter") handleLogin();
     });
@@ -128,15 +126,16 @@
       checkAuth();
     }
 
-    // Fetch Records
     async function getData() {
       msg.innerText = "Loading data...";
       try {
-        const res = await fetch(API);
+        const res = await fetch(SCRIPT_URL);
         const data = await res.json();
+        if (data.error) throw new Error(data.error);
         list.innerHTML = "";
         if (Array.isArray(data) && data.length > 0) {
           data.forEach(item => {
+            const safeTicket = String(item.ticket || "").replace(/'/g, "\\'");
             list.innerHTML += `
               <tr>
                 <td><b>${item.ticket || ''}</b></td>
@@ -147,7 +146,7 @@
                 <td>₹${item.fee || ''}</td>
                 <td>${item.upiId || ''}</td>
                 <td>${item.status || ''}</td>
-                <td><button type="button" class="del-btn" onclick="delItem('${item.ticket}')">Delete</button></td>
+                <td><button type="button" class="del-btn" onclick="delItem('${safeTicket}')">Delete</button></td>
               </tr>
             `;
           });
@@ -160,12 +159,10 @@
       }
     }
 
-    // Save Record
     form.onsubmit = async (e) => {
       e.preventDefault();
       btn.disabled = true;
       msg.innerText = "Saving to Google Sheet...";
-
       const row = {
         name: document.getElementById("name").value.trim(),
         ticket: document.getElementById("ticket").value.trim(),
@@ -176,20 +173,19 @@
         upiId: document.getElementById("upiId").value.trim(),
         status: document.getElementById("status").value
       };
-
       try {
-        const res = await fetch(API, {
+        const res = await fetch(SCRIPT_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ data: [row] })
         });
         const resJson = await res.json();
-        if (resJson.created || Array.isArray(resJson)) {
+        if (resJson.created) {
           msg.innerText = "Sheet me save ho gaya!";
           form.reset();
           getData();
         } else {
-          msg.innerText = "Save nahi hua: " + JSON.stringify(resJson);
+          msg.innerText = "Save nahi hua: " + (resJson.error || JSON.stringify(resJson));
         }
       } catch (err) {
         msg.innerText = "Error: " + err.message;
@@ -198,21 +194,28 @@
       }
     };
 
-    // Delete Record
     async function delItem(tkt) {
       if (!tkt || tkt === "undefined") return;
       if (!confirm("Delete karna chahte hain?")) return;
       msg.innerText = "Deleting...";
       try {
-        await fetch(`${API}/ticket/${encodeURIComponent(tkt)}`, { method: "DELETE" });
-        msg.innerText = "Ticket delete ho gaya!";
-        getData();
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "delete", ticket: tkt })
+        });
+        const resJson = await res.json();
+        if (resJson.deleted) {
+          msg.innerText = "Ticket delete ho gaya!";
+          getData();
+        } else {
+          msg.innerText = "Delete nahi hua: " + (resJson.error || "");
+        }
       } catch (err) {
         msg.innerText = "Delete Error: " + err.message;
       }
     }
 
-    // Initial run
     checkAuth();
   </script>
 </body>
