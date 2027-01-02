@@ -15,7 +15,6 @@
     th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
     th { background: #e5e7eb; }
     .del-btn { background: #ef4444; padding: 4px 8px; width: auto; font-size: 12px; }
-    .restore-btn { background: #059669; padding: 6px 10px; width: auto; font-size: 12px; margin-left: 8px; }
     .logout-btn { background: #dc2626; width: auto; float: right; padding: 6px 12px; font-size: 13px; }
     .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
     #msg, #loginMsg { font-weight: bold; margin-top: 8px; }
@@ -64,7 +63,6 @@
         <h3 style="margin: 0;">Saved Records</h3>
         <div>
           <span id="hiddenCount" style="font-size: 12px; color: #4b5563;"></span>
-          <button type="button" class="restore-btn" onclick="restoreHidden()">Hidden Restore</button>
         </div>
       </div>
       <table>
@@ -89,7 +87,6 @@
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxBt_QwU6GweXWahe7F8freTXyJKK0EpLtKH9V3HoKpP_m89lHl-r_26EX7T3S3ZMEM/exec";
     const DELETED_KEY = "kl_panel_hidden_tickets_v1";
-
     const msg = document.getElementById("msg");
     const list = document.getElementById("list");
     const form = document.getElementById("myform");
@@ -117,14 +114,6 @@
         localStorage.setItem(DELETED_KEY, JSON.stringify(listArr));
       }
       updateHiddenBadge();
-    }
-
-    function restoreHidden() {
-      if (!confirm("Sabhi panel-hidden records wapas dikhane hain?")) return;
-      localStorage.removeItem(DELETED_KEY);
-      updateHiddenBadge();
-      msg.innerText = "Hidden records restore ho gaye!";
-      getData();
     }
 
     function updateHiddenBadge() {
@@ -176,7 +165,6 @@
         const data = await res.json();
         if (data.error) throw new Error(data.error);
         list.innerHTML = "";
-
         const hiddenSet = new Set(getHiddenTickets());
         const visibleData = Array.isArray(data)
           ? data.filter(item => !hiddenSet.has(String(item.ticket || "").trim()))
@@ -223,6 +211,7 @@
         upiId: document.getElementById("upiId").value.trim(),
         status: document.getElementById("status").value
       };
+
       try {
         const res = await fetch(SCRIPT_URL, {
           method: "POST",
@@ -231,7 +220,6 @@
         });
         const resJson = await res.json();
         if (resJson.created) {
-          // Agar pehle wahi ticket hide kiya gaya tha to naya save karte hi unhide kar dein
           const remaining = getHiddenTickets().filter(t => t !== ticketVal);
           localStorage.setItem(DELETED_KEY, JSON.stringify(remaining));
           updateHiddenBadge();
@@ -252,7 +240,6 @@
       const clean = String(tkt || "").trim();
       if (!clean || clean === "undefined") return;
       if (!confirm("Panel se delete karna chahte hain? (Google Sheet safe rahegi)")) return;
-
       addHiddenTicket(clean);
       msg.innerText = "Panel se delete ho gaya! (Sheet safe hai)";
       getData();
