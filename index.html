@@ -61,9 +61,6 @@
     <div class="box" style="overflow-x: auto;">
       <div class="toolbar">
         <h3 style="margin: 0;">Saved Records</h3>
-        <div>
-          <span id="hiddenCount" style="font-size: 12px; color: #4b5563;"></span>
-        </div>
       </div>
       <table>
         <thead>
@@ -85,8 +82,9 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxBt_QwU6GweXWahe7F8freTXyJKK0EpLtKH9V3HoKpP_m89lHl-r_26EX7T3S3ZMEM/exec";
-    const DELETED_KEY = "kl_panel_hidden_tickets_v1";
+    // Naya Apps Script Web App (/exec) URL yahan dalein
+    const SCRIPT_URL = "YOUR_NEW_WEB_APP_EXEC_URL";
+
     const msg = document.getElementById("msg");
     const list = document.getElementById("list");
     const form = document.getElementById("myform");
@@ -94,38 +92,11 @@
     const loginBox = document.getElementById("loginBox");
     const mainContent = document.getElementById("mainContent");
     const loginMsg = document.getElementById("loginMsg");
-    const hiddenCount = document.getElementById("hiddenCount");
-
-    function getHiddenTickets() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(DELETED_KEY) || "[]");
-        return Array.isArray(parsed) ? parsed.map(x => String(x).trim()) : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function addHiddenTicket(tkt) {
-      const clean = String(tkt || "").trim();
-      if (!clean) return;
-      const listArr = getHiddenTickets();
-      if (!listArr.includes(clean)) {
-        listArr.push(clean);
-        localStorage.setItem(DELETED_KEY, JSON.stringify(listArr));
-      }
-      updateHiddenBadge();
-    }
-
-    function updateHiddenBadge() {
-      const count = getHiddenTickets().length;
-      hiddenCount.innerText = count > 0 ? `Hidden: ${count}` : "";
-    }
 
     function checkAuth() {
       if (sessionStorage.getItem("adminLoggedIn") === "true") {
         loginBox.style.display = "none";
         mainContent.style.display = "block";
-        updateHiddenBadge();
         getData();
       } else {
         loginBox.style.display = "block";
@@ -158,32 +129,38 @@
       checkAuth();
     }
 
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     async function getData() {
       msg.innerText = "Loading data...";
       try {
         const res = await fetch(SCRIPT_URL);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
-        list.innerHTML = "";
-        const hiddenSet = new Set(getHiddenTickets());
-        const visibleData = Array.isArray(data)
-          ? data.filter(item => !hiddenSet.has(String(item.ticket || "").trim()))
-          : [];
 
-        if (visibleData.length > 0) {
-          visibleData.forEach(item => {
-            const safeTicket = String(item.ticket || "").replace(/'/g, "\\'");
+        list.innerHTML = "";
+        if (Array.isArray(data) && data.length > 0) {
+          data.forEach(item => {
+            const ticketRaw = String(item.ticket || "").trim();
+            const safeTicketJs = ticketRaw.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
             list.innerHTML += `
               <tr>
-                <td><b>${item.ticket || ''}</b></td>
-                <td>${item.name || ''}</td>
-                <td>${item.mobile || ''}</td>
-                <td>${item.prize || ''}</td>
-                <td>₹${item.amount || ''}</td>
-                <td>₹${item.fee || ''}</td>
-                <td>${item.upiId || ''}</td>
-                <td>${item.status || ''}</td>
-                <td><button type="button" class="del-btn" onclick="delItem('${safeTicket}')">Delete</button></td>
+                <td><b>${escapeHtml(ticketRaw)}</b></td>
+                <td>${escapeHtml(item.name)}</td>
+                <td>${escapeHtml(item.mobile)}</td>
+                <td>${escapeHtml(item.prize)}</td>
+                <td>₹${escapeHtml(item.amount)}</td>
+                <td>₹${escapeHtml(item.fee)}</td>
+                <td>${escapeHtml(item.upiId)}</td>
+                <td>${escapeHtml(item.status)}</td>
+                <td><button type="button" class="del-btn" onclick="delItem('${safeTicketJs}')">Delete</button></td>
               </tr>
             `;
           });
@@ -200,10 +177,10 @@
       e.preventDefault();
       btn.disabled = true;
       msg.innerText = "Saving to Google Sheet...";
-      const ticketVal = document.getElementById("ticket").value.trim();
+
       const row = {
         name: document.getElementById("name").value.trim(),
-        ticket: ticketVal,
+        ticket: document.getElementById("ticket").value.trim(),
         mobile: document.getElementById("mobile").value.trim(),
         prize: document.getElementById("prize").value.trim(),
         amount: document.getElementById("amount").value.trim(),
@@ -220,9 +197,6 @@
         });
         const resJson = await res.json();
         if (resJson.created) {
-          const remaining = getHiddenTickets().filter(t => t !== ticketVal);
-          localStorage.setItem(DELETED_KEY, JSON.stringify(remaining));
-          updateHiddenBadge();
           msg.innerText = "Sheet me save ho gaya!";
           form.reset();
           getData();
@@ -236,13 +210,28 @@
       }
     };
 
-    function delItem(tkt) {
+    async function delItem(tkt) {
       const clean = String(tkt || "").trim();
       if (!clean || clean === "undefined") return;
-      if (!confirm("Panel se delete karna chahte hain? (Google Sheet safe rahegi)")) return;
-      addHiddenTicket(clean);
-      msg.innerText = "Panel se delete ho gaya! (Sheet safe hai)";
-      getData();
+      if (!confirm(`Ticket ${clean} ko Google Sheet se permanent delete karna chahte hain?`)) return;
+
+      msg.innerText = "Sheet se delete ho raha hai...";
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "delete", ticket: clean })
+        });
+        const resJson = await res.json();
+        if (resJson.deleted) {
+          msg.innerText = `Ticket ${clean} Google Sheet se delete ho gaya!`;
+          getData();
+        } else {
+          msg.innerText = "Delete nahi hua: " + (resJson.error || "Record nahi mila");
+        }
+      } catch (err) {
+        msg.innerText = "Error: " + err.message;
+      }
     }
 
     checkAuth();
