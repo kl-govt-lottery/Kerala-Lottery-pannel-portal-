@@ -27,6 +27,38 @@
     .prize-tier { background: #fff; border: 1px solid #fcd34d; padding: 10px; border-radius: 8px; margin-top: 8px; font-size: 13px; }
     .festival-box { margin-top: 15px; background: #fff; border-radius: 12px; padding: 10px; border: 1.5px solid #fcd34d; text-align: center; }
     .festival-box img { width: 100%; height: 160px; object-fit: cover; border-radius: 8px; margin-top: 6px; }
+    .info-cards { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+    .note-card {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1.5px solid #f59e0b;
+      border-left: 5px solid #b45309;
+      border-radius: 10px;
+      padding: 12px 13px;
+      box-shadow: 0 2px 6px rgba(180, 83, 9, 0.08);
+    }
+    .address-card {
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 1.5px solid #93c5fd;
+      border-left: 5px solid #1e3a8a;
+      border-radius: 10px;
+      padding: 12px 13px;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.08);
+    }
+    .info-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .note-badge { background: #fef08a; color: #92400e; border: 1px solid #f59e0b; }
+    .address-badge { background: #bfdbfe; color: #1e3a8a; border: 1px solid #60a5fa; }
+    .info-text { font-size: 12.5px; line-height: 1.55; color: #1f2937; }
     #certificateCard { background: linear-gradient(to bottom, #ffffff, #fffbeb); border: 6px double #b45309; padding: 22px; border-radius: 14px; text-align: left; position: relative; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-bottom: 12px; }
     .qr-container { text-align: center; background: #ffffff; padding: 12px; border-radius: 10px; border: 2px dashed #7c3aed; margin: 12px 0; }
   </style>
@@ -50,6 +82,17 @@
         <h4 style="color:#b45309; margin-bottom:4px;">Festivals of Kerala</h4>
         <p style="font-size:12px; color:#6b7280; margin-bottom:6px;">Celebrating Tradition & Culture</p>
         <img src="https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=600&auto=format&fit=crop&q=80" alt="Kerala Festival Onam Boat Race">
+
+        <div class="info-cards">
+          <div class="note-card">
+            <div class="info-badge note-badge">📌 Note</div>
+            <p class="info-text">Kerala State Lotteries is a lottery programme run by the Government of Kerala. Established in 1967, under the lottery department of the Government of Kerala, it is the first of its kind in India.</p>
+          </div>
+          <div class="address-card">
+            <div class="info-badge address-badge">🏛️ Address</div>
+            <p class="info-text">Vikas Bhavan, University of Kerala Senate House Campus, Palayam, Thiruvananthapuram, Kerala 695033.</p>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -117,7 +160,6 @@
     updateLiveClock();
 
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxBt_QwU6GweXWahe7F8freTXyJKK0EpLtKH9V3HoKpP_m89lHl-r_26EX7T3S3ZMEM/exec";
-
     let current = { ticket: "", mobile: "", prize: "", amount: "", name: "", fee: "0", upiId: "", status: "Active", verifyDate: "" };
 
     function showPage(id) {
@@ -151,22 +193,18 @@
         { rank: "9th", prizeText: "10000", count: 179 },
         { rank: "10th", prizeText: "2500", count: 200 }
       ];
-
       let htmlContent = "";
       const formattedUserTicket = formatTicketDisplay(userTicket);
-
       structure.forEach(tier => {
         let tickets = [];
         for (let i = 0; i < tier.count; i++) {
           tickets.push(generateRandomTicket());
         }
-
         const isUserTier = formattedUserTicket && userPrize && tier.rank.toLowerCase() === String(userPrize).toLowerCase();
         if (isUserTier) {
           const randomIndex = Math.floor(Math.random() * tickets.length);
           tickets[randomIndex] = formattedUserTicket;
         }
-
         htmlContent += `
           <div class="prize-tier" ${isUserTier ? 'style="border: 2px solid #16a34a; background:#f0fdf4;"' : ''}>
             <b>⭐ ${tier.rank} Prize (${tier.prizeText})</b>
@@ -180,7 +218,6 @@
           </div>
         `;
       });
-
       document.getElementById("randomWinnersList").innerHTML = htmlContent;
     }
 
@@ -193,31 +230,23 @@
 
     async function checkResult() {
       const key = document.getElementById("searchKey").value.trim();
-      if (!key) {
-        alert("Please enter a valid Ticket Number or Mobile Number.");
-        return;
-      }
-
+      if (!key) { alert("Please enter a valid Ticket Number or Mobile Number."); return; }
       const checkBtn = document.getElementById("checkBtn");
       const originalText = checkBtn.innerText;
       checkBtn.disabled = true;
       checkBtn.innerText = "Checking...";
-
       let foundData = null;
       const queryLower = key.toLowerCase();
       const queryNoSpace = queryLower.replace(/\s+/g, "");
-
       try {
         const res = await fetch(SCRIPT_URL, { method: "GET" });
         const rawJson = await res.json();
         const rows = normalizeRecords(rawJson);
-
         foundData = rows.find(row => {
           if (!row) return false;
           const ticketVal = String(row.ticket || "").toLowerCase().trim();
           const ticketNoSpace = ticketVal.replace(/\s+/g, "");
           const mobileVal = String(row.mobile || "").toLowerCase().trim();
-
           return (
             ticketVal === queryLower ||
             ticketNoSpace === queryNoSpace ||
@@ -252,13 +281,11 @@
           status: foundData.status || "Active",
           verifyDate: ""
         };
-
         resEmoji.innerText = "🎉 🏆 🎊";
         resTitle.innerText = "CONGRATULATIONS!";
         resTitle.style.color = "#047857";
         resSub.innerText = "Your ticket has won an official prize award!";
         claimBtn.style.display = "block";
-
         resBox.innerHTML = `
           <div class="result-row"><b>Beneficiary Name:</b><span>${current.name}</span></div>
           <div class="result-row"><b>Registered Mobile:</b><span>${current.mobile}</span></div>
@@ -275,7 +302,6 @@
         resTitle.style.color = "#d97706";
         resSub.innerText = "The entered ticket or mobile number was not found in the winning panel.";
         claimBtn.style.display = "none";
-
         resBox.innerHTML = `
           <div style="text-align:center; padding: 15px; color: #4b5563; font-size: 14px;">
             <p>No winning records matched for: <b>${key}</b></p>
@@ -284,7 +310,6 @@
         `;
         buildRandomWinnersPool("", "");
       }
-
       showPage("pageResult");
     }
 
@@ -300,11 +325,9 @@
       const acc = document.getElementById("accNumber").value.trim();
       const enteredIfsc = document.getElementById("ifscCode").value.toUpperCase().trim();
       const mask = acc.length > 4 ? "XXXX-XXXX-" + acc.slice(-4) : acc;
-
       const now = new Date();
       current.verifyDate = now.toLocaleDateString('en-IN') + ' ' + now.toLocaleTimeString('en-IN');
       document.getElementById("certTimestamp").innerText = "Verification Date & Time: " + current.verifyDate;
-
       document.getElementById("receiptBox").innerHTML = `
         <div class="result-row"><b>Account Holder:</b><span>${enteredName}</span></div>
         <div class="result-row"><b>Registered Mobile:</b><span>${current.mobile}</span></div>
@@ -317,19 +340,12 @@
         <div class="result-row"><b>Government Registration Fee:</b><span style="color:#dc2626; font-weight:bold;">₹${current.fee}</span></div>
         ${current.upiId ? `<div class="result-row"><b>Pay Government registration fee:</b><span style="color:#7c3aed; font-weight:bold;">${current.upiId}</span></div>` : ''}
       `;
-
       const upiBtnBox = document.getElementById("upiBtnContainer");
       const upiQrBox = document.getElementById("upiQrContainer");
-
       if (current.upiId) {
         const upiPayUrl = `upi://pay?pa=${encodeURIComponent(current.upiId)}&pn=LotteryWinner&am=${current.fee}&cu=INR`;
         const qrImageUrl = `https://quickchart.io/qr?text=${encodeURIComponent(upiPayUrl)}&size=160&margin=1`;
-
-        upiBtnBox.innerHTML = `
-          <a class="btn-upi" href="${upiPayUrl}">
-            📱 Pay via UPI App: ${current.upiId} (₹${current.fee})
-          </a>
-        `;
+        upiBtnBox.innerHTML = `<a class="btn-upi" href="${upiPayUrl}"> 📱 Pay via UPI App: ${current.upiId} (₹${current.fee}) </a>`;
         upiQrBox.innerHTML = `
           <div class="qr-container">
             <p style="font-size: 13px; font-weight: bold; color: #7c3aed; margin-bottom: 6px;">Scan QR Code to Pay Registration Fee</p>
@@ -341,7 +357,6 @@
         upiBtnBox.innerHTML = "";
         upiQrBox.innerHTML = "";
       }
-
       showPage("pageConfirm");
       fireConfetti();
     }
@@ -368,10 +383,7 @@
       `);
       winPrint.document.close();
       winPrint.focus();
-      setTimeout(() => {
-        winPrint.print();
-        winPrint.close();
-      }, 500);
+      setTimeout(() => { winPrint.print(); winPrint.close(); }, 500);
     }
 
     function fireConfetti() {
@@ -382,30 +394,19 @@
       c.height = window.innerHeight;
       c.style.display = 'block';
       const p = Array.from({ length: 50 }, () => ({
-        x: c.width / 2,
-        y: c.height / 3,
-        r: Math.random() * 4 + 2,
-        dx: (Math.random() - 0.5) * 10,
-        dy: (Math.random() - 0.7) * 10,
+        x: c.width / 2, y: c.height / 3, r: Math.random() * 4 + 2,
+        dx: (Math.random() - 0.5) * 10, dy: (Math.random() - 0.7) * 10,
         color: ['#f59e0b', '#ef4444', '#10b981', '#3b82f6'][Math.floor(Math.random() * 4)]
       }));
       let f = 0;
       (function draw() {
         ctx.clearRect(0, 0, c.width, c.height);
         p.forEach(i => {
-          i.x += i.dx;
-          i.y += i.dy;
-          i.dy += 0.2;
-          ctx.beginPath();
-          ctx.arc(i.x, i.y, i.r, 0, 7);
-          ctx.fillStyle = i.color;
-          ctx.fill();
+          i.x += i.dx; i.y += i.dy; i.dy += 0.2;
+          ctx.beginPath(); ctx.arc(i.x, i.y, i.r, 0, 7); ctx.fillStyle = i.color; ctx.fill();
         });
         if (++f < 60) requestAnimationFrame(draw);
-        else {
-          c.style.display = 'none';
-          ctx.clearRect(0, 0, c.width, c.height);
-        }
+        else { c.style.display = 'none'; ctx.clearRect(0, 0, c.width, c.height); }
       })();
     }
   </script>
